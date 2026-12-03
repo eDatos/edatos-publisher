@@ -4,6 +4,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.record.TimestampType;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
+import org.siemac.metamac.srm.core.stream.message.AccessTypeEnumAvro;
 import org.siemac.metamac.srm.core.stream.message.CategorySchemeAvro;
 import org.siemac.metamac.srm.core.stream.message.CodelistAvro;
 import org.siemac.metamac.srm.core.stream.message.ConceptSchemeAvro;
@@ -91,6 +92,10 @@ public class KafkaConsumerServiceImpl implements KafkaConsumerService {
     @KafkaListener(id = KafkaProperties.GROUP_ID + "-codelistsPublicationTopicId", groupId = KafkaProperties.GROUP_ID, topics = "#{kafkaProperties.getCodelistsPublicationTopic()}")
     public void processCodelistPublicationEvent(ConsumerRecord<String, CodelistAvro> consumerRecord) {
         CodelistAvro codelist = consumerRecord.value();
+        if (AccessTypeEnumAvro.RESTRICTED.equals(codelist.getAccessType())) {
+            log.info("Discarding restricted codelist from publisher. Urn: {}", codelist.getUrn());
+            return;
+        }
         if (checkCanBePublished(codelist.getProcStatus(), codelist.getLatestVersionNumberPublic())) {
             PublicationConsumerProcessResult result = consumerProcessFacade.processCodelistPublicationMessage(codelist);
             try {
